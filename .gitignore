@@ -1,0 +1,9 @@
+# created by `inkling setup` (llama.cpp build, CUDA runtime, model files)
+/runtime/
+/models/
+*.gguf
+
+# created by `inkling tune` and `inkling start`: specific to one machine
+/tuned-*.json
+/logs/
+/server.pid

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkling on a Laptop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday explainer: friendly, plain words, honest numbers
+   IDEA a metro map: one word's trip through the model is a train ride with 48 stops, the middle stretch a loop line ridden 3 times
+   PICTURE the route drawn large: stations coloured by where their specialists live (GPU blue, RAM amber), a token riding it
+   COLOUR white / night #0e1116, black line, blue = GPU, amber = RAM, red = the token and problems, green = fixes
+   TYPE Figtree 800 for titles, Figtree for text
+   LAYOUT title across the top, map full width beneath, then steps as text beside their own drawing; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111316,#e8ebf0);--mut:light-dark(#596070,#9aa3b2);--rule:light-dark(#e2e5ea,#272c35);--panel:light-dark(#f3f5f8,#161b23);--gpu:light-dark(#0a5cff,#5a93ff);--ram:#ffb400;--red:light-dark(#e6261f,#ff5b52);--grn:light-dark(#00a05a,#2fcf86)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,54px);max-width:18ch}
+h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:16px}
+h3{font-size:20px;margin:22px 0 6px;letter-spacing:-.01em}
+p{margin:0 0 14px;max-width:66ch}
+.lede{font-size:19px;color:var(--mut);margin-top:16px;max-width:60ch}
+a{color:var(--gpu)}
+b{font-weight:800}
+.map{position:relative;height:400px;margin-top:22px}
+.map>svg{position:absolute;inset:0;width:100%;height:100%}
+.map text{font:600 14px Figtree,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;color:var(--mut);margin-top:6px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:2px;margin-top:26px;background:var(--rule);border:2px solid var(--rule)}
+.figs div{background:var(--bg);padding:16px 18px}
+.figs strong{display:block;font-size:clamp(28px,3.4vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.figs span{color:var(--mut);font-size:15px}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:nowrap;overflow-x:auto;padding:12px max(5vw,16px);border-block:2px solid var(--ink);background:var(--bg);font-size:15px;font-weight:600}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:4px 0}
+nav.scroll a:hover{color:var(--gpu)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.step{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:start;border-top:2px solid var(--rule)}
+.step:first-of-type{border-top:0}
+.num{display:inline-block;background:var(--ink);color:var(--bg);border-radius:20px;padding:2px 12px;font-weight:800;font-size:14px;margin-bottom:12px}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block}
+figure svg text{font:600 14px Figtree,system-ui,sans-serif;fill:var(--ink)}
+figcaption{font-size:15px;color:var(--mut);margin-top:10px}
+.panel{background:var(--panel);border-radius:14px;padding:18px}
+.fg{fill:var(--gpu)}.fr{fill:var(--ram)}.fx{fill:var(--red)}.fn{fill:var(--grn)}.fi{fill:var(--ink)}.fb{fill:var(--bg)}.fp{fill:var(--panel)}
+.sg{stroke:var(--gpu)}.sr{stroke:var(--ram)}.sx{stroke:var(--red)}.sn{stroke:var(--grn)}.si{stroke:var(--ink)}.sm{stroke:var(--mut)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) max-content;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:22px;border-radius:4px}
+.bar em{font-style:normal;font-weight:800;white-space:nowrap}
+.cells{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.cells i{aspect-ratio:1;border-radius:3px;background:var(--rule)}
+.cells i.on{background:var(--red)}
+.ride{display:flex;gap:6px;flex-wrap:nowrap}
+.ride div{display:grid;gap:2px;flex:1}
+.ride .g6{flex:6}.ride .g12{flex:12}
+.ride .row{display:grid;gap:2px}
+.ride i{height:26px;border-radius:2px;background:var(--ram)}
+.ride i.gpu{background:var(--gpu)}
+.ride small{font-size:13px;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rides{display:grid;gap:18px}
+.rides h3{margin:0 0 8px;font-size:17px}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tl div{border-top:6px solid var(--ram);padding-top:8px;font-size:15px}
+.tl div.zz{border-color:var(--grn)}
+.tl b{display:block;font-size:22px}
+.stack{display:grid;gap:6px}
+.stack div{padding:12px 16px;border-radius:10px;font-size:15px}
+.stack b{display:block;font-size:17px}
+.l1{background:var(--panel)}
+.l2{background:color-mix(in srgb,var(--grn) 18%,var(--bg))}
+.l3{background:var(--ink);color:var(--bg)}
+.l4{background:color-mix(in srgb,var(--gpu) 22%,var(--bg))}
+.l5{background:color-mix(in srgb,var(--ram) 30%,var(--bg))}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:800}
+td.n{font-weight:600}
+.no{color:var(--red);font-weight:800}
+.rides>div>small{display:block;font-size:14px;color:var(--mut);margin-top:6px}
+figure svg{max-width:440px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:4px 36px;margin:0}
+dl div{padding:10px 0;border-bottom:1px solid var(--rule)}
+dt{font-weight:800}
+dd{margin:0;color:var(--mut);font-size:15px}
+pre{background:var(--panel);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:15px;margin:0}
+.copy{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;margin-bottom:8px}
+.copy:focus-visible{outline:3px solid var(--gpu);outline-offset:2px}
+footer{color:var(--mut);font-size:15px;border-top:2px solid var(--ink)}
+@media(max-width:760px){.step{grid-template-columns:1fr}}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) max-content}.tl{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}.mob thead{display:none}.mob tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.mob td{border:0;padding:3px 0}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <h1>How a giant AI ended up running on your gaming laptop</h1>
+  <p class="lede">Inkling 2 Mini is an AI model made of 26.4 billion numbers. Its makers recommend a graphics card with 32 GB of memory. Yours has 4 GB. Here is every trick it took, in plain words.</p>
+
+  <div class="map" id="mapfig"><svg role="img" aria-label="A metro map of one word's trip through the model: 6 stops, a loop of 12 stops ridden 3 times, then 6 more stops. Five loop stops keep their specialists on the fast graphics card."></svg></div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--gpu)"></i>Specialists kept on the graphics card (fast, small)</span>
+    <span><i class="dot" style="background:var(--ram)"></i>Specialists kept in normal memory (big, slower)</span>
+    <span><i class="dot" style="background:var(--red)"></i>One token riding through</span>
+  </div>
+
+  <div class="figs">
+    <div><strong>1.4 → 13.7</strong><span>tokens per second, before and after</span></div>
+    <div><strong>8.5 GB</strong><span>model file, squeezed down from about 18 GB</span></div>
+    <div><strong>7×</strong><span>speed-up from fixing one hidden build problem</span></div>
+    <div><strong>0.6 GB</strong><span>memory it holds while you're not using it</span></div>
+  </div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#basics">The basics</a><a href="#problem">The problem</a><a href="#experts">Specialists</a><a href="#squeeze">Squeezing</a><a href="#loop">The loop</a><a href="#relay">Handoffs</a><a href="#detective">The slow mystery</a><a href="#download">Downloads</a><a href="#roommate">Good roommate</a><a href="#misses">What failed</a><a href="#results">Results</a><a href="#stack">The whole system</a><a href="#words">Word list</a>
+</nav>
+
+<main>
+<section class="band step wrap" id="basics">
+  <div>
+    <span class="num">Step 1</span>
+    <h2>What an AI model actually is</h2>
+    <p>An AI language model is one big file of numbers. Nothing else. When you type a question, the computer pushes your words through those numbers with a lot of multiplication, and out comes a guess for the next piece of text.</p>
+    <p>That piece is called a <b>token</b>, about three quarters of a word. The model writes its whole answer one token at a time, and every new token means pushing everything through all those numbers again.</p>
+    <p>So speed is measured in <b>tokens per second</b>. People read at roughly 5 to 8 tokens per second, so anything above that feels smooth.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 340 170" role="img" aria-label="The model reads 'The sky is' and guesses the next token, 'blue'.">
+      <rect x="6" y="20" width="62" height="40" rx="8" class="fp"/><text x="37" y="46" text-anchor="middle">The</text>
+      <rect x="76" y="20" width="62" height="40" rx="8" class="fp"/><text x="107" y="46" text-anchor="middle">sky</text>
+      <rect x="146" y="20" width="52" height="40" rx="8" class="fp"/><text x="172" y="46" text-anchor="middle">is</text>
+      <path d="M210 40h40" class="si" stroke-width="3"/><path d="M250 33l12 7-12 7z" class="fi"/>
+      <rect x="268" y="20" width="66" height="40" rx="8" class="fx"/><text x="301" y="46" text-anchor="middle" style="fill:#fff">blue</text>
+      <rect x="6" y="96" width="328" height="56" rx="10" class="fi"/>
+      <text x="170" y="122" text-anchor="middle" style="fill:var(--bg)">26.4 billion numbers</text>
+      <text x="170" y="142" text-anchor="middle" style="fill:var(--bg);font-weight:400">used again for every single token</text>
+    </svg>
+    <figcaption>Every token is a fresh trip through the model.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="problem">
+  <div>
+    <span class="num">Step 2</span>
+    <h2>The problem: a huge book and a tiny desk</h2>
+    <p>Your laptop has two kinds of memory. The <b>graphics card</b> (GPU) is a tiny desk right next to a very fast worker: 4 GB, of which Windows leaves about 3.2 GB usable. <b>Normal memory</b> (RAM) is a big bookshelf across the room: 24 GB, roomy but slower to reach.</p>
+    <p>Inkling's original file is about 18 GB. In full precision it would be 48.6 GB. Neither fits on the desk, and the bookshelf is also needed by Windows, your browser and your code.</p>
+    <p>The normal answer is "you can't run this". Everything below is how we got around that.</p>
+  </div>
+  <figure>
+    <div class="bars" id="sizes"></div>
+    <figcaption>Sizes drawn to scale. Blue fits on the graphics card, amber lives in normal memory.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="experts">
+  <div>
+    <span class="num">Step 3</span>
+    <h2>Trick 1: only a few specialists work on each token</h2>
+    <p>Inkling is built like an office tower with 24 floors. On each floor sit <b>128 specialists</b>, small groups of numbers that each got good at different things. For any one token, a receptionist on each floor picks just <b>8 of the 128</b> to do the work.</p>
+    <p>This design is called a <b>mixture of experts</b>. It means only about 3.4 billion of the 26.4 billion numbers are touched per token. The other specialists can sit on the slow bookshelf, because each token only fetches a few of them.</p>
+    <p>That is the opening that makes all of this possible: the small, always-used parts go on the fast desk, and the big crowd of specialists lives in RAM, where the processor (CPU) does their math.</p>
+  </div>
+  <figure>
+    <div class="panel"><div class="cells" id="moe"></div></div>
+    <figcaption>One floor's 128 specialists. Red marks the 8 picked for this token; the next token picks a different 8.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="squeeze">
+  <div>
+    <span class="num">Step 4</span>
+    <h2>Trick 2: squeezing the numbers, like an MP3</h2>
+    <p>Each of the 26.4 billion numbers is stored with a certain precision. Store them with fewer possible values and the file shrinks, the same way an MP3 is smaller than a studio recording. This is called <b>quantization</b>.</p>
+    <p>Inkling was released at about 4.5 bits per specialist number. We used a version made by Unsloth that stores most specialists at about 2 to 2.6 bits. The file went from about 18 GB to <b>8.5 GB</b>.</p>
+    <p>The honest cost: at each step the squeezed model picks the same top choice as the original <b>91.6%</b> of the time. A less-squeezed 12.7 GB version (96.3%) is also on your disk for when quality matters more than memory.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 340 200" role="img" aria-label="With more bits a number can land on 16 marks; with 2 bits it must snap to one of 4, which adds a small error.">
+      <text x="0" y="22">More bits: 16 possible values</text>
+      <line x1="10" y1="52" x2="330" y2="52" class="si" stroke-width="3"/>
+      <g id="t16"></g>
+      <circle cx="139" cy="52" r="8" class="fx"/>
+      <text x="0" y="122">2 bits: only 4 possible values</text>
+      <line x1="10" y1="152" x2="330" y2="152" class="si" stroke-width="3"/>
+      <g id="t4"></g>
+      <circle cx="117" cy="152" r="8" class="fx"/>
+      <text x="0" y="190" style="font-weight:400">the red number snaps to the nearest mark</text>
+    </svg>
+    <figcaption>Fewer marks means a smaller file and a little rounding error on every number.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="loop">
+  <div>
+    <span class="num">Step 5</span>
+    <h2>Trick 3: the loop, and choosing who sits on the desk</h2>
+    <p>Here is what makes Inkling unusual. Its middle 12 floors are a <b>loop</b>: every token rides through them <b>three times</b>. So a token makes 48 stops, even though there are only 24 floors.</p>
+    <p>That changes which specialists deserve the fast desk. Specialists on a loop floor get used three times per token; the others only once. Moving one loop floor onto the graphics card saves three slow trips to the bookshelf instead of one.</p>
+    <p>The standard tool (llama.cpp) just puts the <b>last</b> floors on the graphics card, and those are ridden once. Our engine reads the model file, measures every floor, and puts the <b>smallest loop floors</b> first. With the same five floors on the card, that was <b>13% faster</b> (14.7 vs 13.0 tokens per second), and it used 320 MB less of the precious desk.</p>
+  </div>
+  <figure>
+    <div class="rides" id="rides"></div>
+    <figcaption>Each block is one of the 48 stops a token makes. Blue stops run on the graphics card; amber ones need a trip to RAM.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="relay">
+  <div>
+    <span class="num">Step 6</span>
+    <h2>Trick 4: fewer handoffs between the two workers</h2>
+    <p>The graphics card and the processor are two workers passing a baton. At every floor whose specialists live in RAM, the card stops, hands the half-finished work to the processor, waits, and takes it back.</p>
+    <p>Each handoff is short, but there are dozens per token, and on Windows each one costs extra waiting. From our timing tests we estimate that handoffs and other fixed overhead took roughly <b>half</b> of every token's time.</p>
+    <p>The loop trick helps here too. Each loop floor moved to the card removes 6 handoffs per token, not 2. With our placement a token now makes <b>66 handoffs</b>, against 86 with the standard order.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 340 190" role="img" aria-label="Work bounces between the graphics card lane and the processor lane at every floor whose specialists are in RAM.">
+      <rect x="0" y="18" width="340" height="44" rx="8" style="fill:color-mix(in srgb,var(--gpu) 18%,var(--bg))"/>
+      <text x="12" y="45">Graphics card</text>
+      <rect x="0" y="128" width="340" height="44" rx="8" style="fill:color-mix(in srgb,var(--ram) 30%,var(--bg))"/>
+      <text x="12" y="155">Processor + RAM</text>
+      <polyline points="178,40 197,150 216,40 235,150 254,40 273,150 292,40 311,150 330,40" fill="none" class="sx" stroke-width="3" stroke-linejoin="round"/>
+      <text x="12" y="101" style="font-weight:400">1 zigzag = 2 handoffs</text>
+    </svg>
+    <figcaption>Fewer RAM floors means fewer zigzags and less waiting.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="detective">
+  <div>
+    <span class="num">Step 7</span>
+    <h2>The mystery of the 1.4 tokens per second</h2>
+    <p>The first working version answered correctly but crawled at <b>1.4 tokens per second</b>. The math said it should manage around ten. So we went looking for clues.</p>
+    <p><b>Clue one:</b> giving the processor more helpers (threads) kept making it faster: 0.7, 1.0 and 1.7 tokens per second with 2, 4 and 8 helpers. If it were stuck waiting on memory, more helpers wouldn't help. The processor itself was doing its math slowly.</p>
+    <p><b>Clue two:</b> the graphics card was busy less than half the time and never sped up its clock, while all 8 processor cores were working flat out.</p>
+    <p><b>The answer:</b> the copy of llama.cpp we'd installed (from a package site called conda-forge) was built without <b>AVX2</b>, the processor feature that does 8 or more multiplications in one go. Every calculation was done the slow, one-at-a-time way. We confirmed it in their build recipe, switched to the official build, and the same model jumped about <b>7 times</b> in speed.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 340 180" role="img" aria-label="Without AVX2, one multiplication per step; with AVX2, eight side by side.">
+      <text x="0" y="20">Without AVX2: one at a time</text>
+      <rect x="0" y="32" width="340" height="40" rx="8" class="fp"/>
+      <rect x="12" y="42" width="32" height="20" rx="4" class="fx"/>
+      <text x="0" y="112">With AVX2: eight at once</text>
+      <rect x="0" y="124" width="340" height="40" rx="8" class="fp"/>
+      <g id="lanes"></g>
+    </svg>
+    <figcaption>Same chip, same model: using the wide lanes made the processor's share of the work about 7 times faster.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="download">
+  <div>
+    <span class="num">Step 8</span>
+    <h2>Getting the files when the internet fights back</h2>
+    <p>Your network slows each download from GitHub (where the official llama.cpp lives) to about <b>20 KB per second</b>. A 360 MB file would take five hours.</p>
+    <p>The slowdown is per connection, not overall. So the engine cuts the file into <b>32 pieces</b>, downloads them all at once, checks each one, and glues them back together. Like opening 32 checkout lanes instead of one: about <b>1 MB per second</b>.</p>
+    <p>Two more surprises. Windows' Smart App Control blocked the llama.cpp programs because they aren't signed, so you chose to turn it off. And the laptop went to sleep while you were at the office, freezing the 13 GB model download. Every download now resumes where it stopped, and every model file is checked against its published fingerprint (a SHA-256 checksum) before use.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 340 190" role="img" aria-label="One slow connection versus 32 connections downloading pieces of the same file at once.">
+      <text x="0" y="20">1 connection: 20 KB/s</text>
+      <line x1="0" y1="40" x2="300" y2="40" class="sm" stroke-width="3"/>
+      <rect x="300" y="28" width="40" height="24" rx="4" class="fi"/>
+      <text x="0" y="82">32 connections: about 1 MB/s</text>
+      <g id="pipes"></g>
+      <rect x="300" y="96" width="40" height="80" rx="6" class="fn"/>
+    </svg>
+    <figcaption>Same file, same network, many lanes.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="roommate">
+  <div>
+    <span class="num">Step 9</span>
+    <h2>Making it a good roommate while you code</h2>
+    <p>You wanted to keep coding and building apps while it runs, so speed wasn't the only goal. In the default <b>background mode</b>:</p>
+    <p><b>It lets your apps go first.</b> It runs at below-normal priority with 6 of the 8 cores, and its helpers sleep instead of spinning while they wait.</p>
+    <p><b>It shares memory politely.</b> The specialists are read straight from the file (memory-mapped), so if your build suddenly needs RAM, Windows can borrow it back and reload later. We also capped two hidden caches that could have quietly grown by about 12 GB during long chats.</p>
+    <p><b>It never overfills the desk.</b> A sixth floor on the graphics card was 5% faster, but it sometimes overflowed into slow shared memory and made replies stutter. The engine keeps a safety margin instead.</p>
+    <p><b>It sleeps.</b> After 10 quiet minutes it unloads itself, then wakes up when you ask something.</p>
+  </div>
+  <figure>
+    <div class="tl">
+      <div><b>~8 GB</b>while you chat, plus the graphics card</div>
+      <div><b>10 min</b>of nobody asking anything</div>
+      <div class="zz"><b>0.6 GB</b>asleep: RAM and card handed back</div>
+      <div class="zz"><b>18 s</b>to wake up and answer again</div>
+    </div>
+    <figcaption>Measured on your laptop with the server's sleep timer.</figcaption>
+  </figure>
+</section>
+
+<section class="band wrap" id="misses">
+  <span class="num">Step 10</span>
+  <h2>Ideas that sounded smart and lost</h2>
+  <p>Every idea got measured on your laptop. These lost, so they're switched off:</p>
+  <table class="mob">
+    <thead><tr><th>Idea</th><th>What it means</th><th>Result</th></tr></thead>
+    <tbody id="misslist"></tbody>
+  </table>
+</section>
+
+<section class="band step wrap" id="results">
+  <div>
+    <span class="num">Step 11</span>
+    <h2>Where it ended up</h2>
+    <p>From an unusable 1.4 to <b>13.7 tokens per second</b> in background mode, comfortably faster than you read. Use <b>max mode</b> when you're only chatting and it goes to 15.2. Your prompt is read at about 42 tokens per second.</p>
+    <p>One weak spot remains: very long prompts. Pasting a 2,000-token file takes about 50 seconds the first time. In an ongoing chat only your new message gets read, so later turns are quick.</p>
+    <p>How good is it? On Vals.ai's app-building test the full model scores 77.9%, against 93.8% for the best cloud model. It's great for everyday coding help, private, free and offline. For big tricky changes, the cloud flagships are still clearly better.</p>
+  </div>
+  <figure>
+    <div class="bars" id="speed"></div>
+    <figcaption>Generation speed in tokens per second on this laptop.</figcaption>
+  </figure>
+</section>
+
+<section class="band step wrap" id="stack">
+  <div>
+    <span class="num">Step 12</span>
+    <h2>The whole system, top to bottom</h2>
+    <p>The heavy math comes from <b>llama.cpp</b>, a free, open-source engine whose experts have hand-tuned it for graphics cards and processors for years. Writing that math from scratch would only make things slower.</p>
+    <p>Everything around it is new and made for your laptop: reading the model file, planning what goes where, automatic speed tests that try different setups and keep the best, background mode, sleeping, safe downloads and the one-word commands.</p>
+    <p>It also speaks the same language as OpenAI's API, so your own apps and coding agents like Pi, opencode and Hermes can plug into it at <b>http://127.0.0.1:8080/v1</b>.</p>
+    <button class="copy" id="copybtn" type="button">Copy the commands</button>
+    <pre id="cmds">inkling start          # chat in your browser at http://127.0.0.1:8080
+inkling chat           # chat in the terminal
+inkling stop           # shut it down
+inkling chat -Quant q3 -Effort high   # better answers, more memory</pre>
+  </div>
+  <figure>
+    <div class="stack">
+      <div class="l1"><b>Your apps and agents</b>browser chat, Pi, opencode, Hermes, your own code</div>
+      <div class="l2"><b>OpenAI-style door</b>http://127.0.0.1:8080/v1, only reachable from this laptop</div>
+      <div class="l3"><b>Inkling engine (built for you)</b>file reader, loop-aware planner, speed tuner, background mode, sleep, downloader</div>
+      <div class="l4"><b>llama.cpp (official build)</b>the fast math for the graphics card and the processor</div>
+      <div class="l5"><b>Your hardware</b>GTX 1650 with 4 GB, Ryzen 7 with 8 cores, 24 GB of RAM</div>
+    </div>
+    <figcaption>Each layer only talks to its neighbours.</figcaption>
+  </figure>
+</section>
+
+<section class="band wrap" id="words">
+  <h2>Word list</h2>
+  <dl id="gloss"></dl>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">All numbers were measured on this laptop on 9 December 2026, except the model's own facts (from its Hugging Face page), the quality figures (Unsloth's published tests) and the benchmark scores (Vals.ai).</div></footer>
+
+<script>
+{
+  const css = getComputedStyle(document.documentElement);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* metro map */
+  const svg = document.querySelector('#mapfig svg');
+  const gpuLoop = new Set([0, 1, 6, 7, 8]);
+  const st = (x, y, c) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${c}" stroke="var(--bg)" stroke-width="3"/>`;
+  const tx = (x, y, t, a, extra) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a || 'middle'}" ${extra || ''}>${t}</text>`;
+  const mapBox = document.getElementById('mapfig');
+  const drawMap = () => {
+    const W = svg.clientWidth;
+    if (!W) return;
+    const narrow = W < 560, want = narrow ? '560px' : '';
+    if (mapBox.style.height !== want) { mapBox.style.height = want; return; }
+    const H = svg.clientHeight;
+    let path, pre = [], loop = [], post = [], lab = '';
+    if (!narrow) {
+      const y0 = H - 64, R = Math.min(118, (H - 120) / 2, W * 0.15), cx = W / 2, cy = y0 - R, x0 = 16, x1 = W - 16;
+      path = `M${x0} ${y0} L${cx} ${y0}` + ` A${R} ${R} 0 1 1 ${cx} ${y0 - 2 * R} A${R} ${R} 0 1 1 ${cx} ${y0}`.repeat(3) + ` L${x1} ${y0}`;
+      const a0 = x0 + 36, a1 = cx - R - 14, b0 = cx + R + 14, b1 = x1 - 36;
+      for (let i = 0; i < 6; i++) { pre.push([a0 + i * (a1 - a0) / 5, y0]); post.push([b0 + i * (b1 - b0) / 5, y0]); }
+      for (let i = 0; i < 12; i++) { const a = Math.PI / 2 + (i + 0.5) * Math.PI / 6; loop.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+      lab += tx(x0, y0 - 22, 'Your text goes in', 'start') + tx(x1, y0 - 22, 'Next token comes out', 'end');
+      lab += tx((a0 + a1) / 2, y0 + 34, 'Floors 1 to 6') + tx((b0 + b1) / 2, y0 + 34, 'Floors 19 to 24');
+      lab += tx(cx, cy + 4, '× 3', 'middle', 'style="font-size:36px;font-weight:800"') + tx(cx, cy + 30, 'loop: floors 7 to 18');
+    } else {
+      const xL = 34, top = 24, bot = H - 24, cy = H / 2, R = Math.min((W - xL - 24) / 2, 104), cx = xL + R;
+      path = `M${xL} ${top} L${xL} ${cy}` + ` A${R} ${R} 0 1 1 ${xL + 2 * R} ${cy} A${R} ${R} 0 1 1 ${xL} ${cy}`.repeat(3) + ` L${xL} ${bot}`;
+      const a0 = top + 40, a1 = cy - R - 16, b0 = cy + R + 16, b1 = bot - 40;
+      for (let i = 0; i < 6; i++) { pre.push([xL, a0 + i * (a1 - a0) / 5]); post.push([xL, b0 + i * (b1 - b0) / 5]); }
+      for (let i = 0; i < 12; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 6; loop.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+      lab += tx(xL + 20, top + 5, 'Your text goes in', 'start') + tx(xL + 20, bot + 4, 'Next token comes out', 'start');
+      lab += tx(xL + 20, (a0 + a1) / 2 + 5, 'Floors 1 to 6', 'start') + tx(xL + 20, (b0 + b1) / 2 + 5, 'Floors 19 to 24', 'start');
+      lab += tx(cx, cy + 2, '× 3', 'middle', 'style="font-size:32px;font-weight:800"') + tx(cx, cy + 26, 'floors 7 to 18');
+    }
+    const amber = 'var(--ram)', blue = 'var(--gpu)';
+    let s = `<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="10" stroke-linecap="round"/>`;
+    s += pre.map(p => st(p[0], p[1], amber)).join('') + post.map(p => st(p[0], p[1], amber)).join('');
+    s += loop.map((p, i) => st(p[0], p[1], gpuLoop.has(i) ? blue : amber)).join('');
+    s += lab;
+    s += reduce ? `<circle r="9" fill="var(--red)" cx="${pre[0][0]}" cy="${pre[0][1]}"/>`
+                : `<circle r="9" fill="var(--red)" stroke="var(--bg)" stroke-width="3"><animateMotion dur="11s" repeatCount="indefinite" path="${path}"/></circle>`;
+    svg.innerHTML = s;
+  };
+  const mapObs = new ResizeObserver(drawMap);
+  mapObs.observe(svg);
+
+  /* sizes to scale */
+  const sizes = [['Graphics card (usable)', 3.2, 'gpu'], ['Your file, squeezed', 8.5, 'ram'], ['Original release', 18.2, 'ram'], ['Your RAM', 24, 'ink'], ['Full precision', 48.6, 'red']];
+  document.getElementById('sizes').innerHTML = sizes.map(([n, v, c]) =>
+    `<div class="bar"><span>${n}</span><i style="width:${(v / 48.6 * 100).toFixed(1)}%;background:var(--${c})"></i><em>${v} GB</em></div>`).join('');
+
+  /* 128 specialists, 8 picked */
+  const picked = new Set([5, 22, 37, 58, 71, 90, 104, 121]);
+  document.getElementById('moe').innerHTML = Array.from({ length: 128 }, (_, i) => `<i class="${picked.has(i) ? 'on' : ''}"></i>`).join('');
+
+  /* rulers */
+  const ticks = (n, y) => Array.from({ length: n }, (_, i) => { const x = 10 + i * 320 / (n - 1); return `<line x1="${x}" y1="${y - 10}" x2="${x}" y2="${y + 10}" stroke="var(--ink)" stroke-width="2"/>`; }).join('');
+  document.getElementById('t16').innerHTML = ticks(16, 52);
+  document.getElementById('t4').innerHTML = ticks(4, 152);
+
+  /* 48 stops: default order vs loop-aware */
+  const rideRow = (gpuFloors) => {
+    const block = (from, to, cls, label) => {
+      let cells = '';
+      for (let f = from; f <= to; f++) cells += `<i class="${gpuFloors.includes(f) ? 'gpu' : ''}"></i>`;
+      return `<div class="${cls}"><div class="row" style="grid-template-columns:repeat(${to - from + 1},minmax(0,1fr))">${cells}</div><small>${label}</small></div>`;
+    };
+    return `<div class="ride">${block(1, 6, 'g6', '1–6')}${block(7, 18, 'g12', 'loop 1')}${block(7, 18, 'g12', 'loop 2')}${block(7, 18, 'g12', 'loop 3')}${block(19, 24, 'g6', '19–24')}</div>`;
+  };
+  document.getElementById('rides').innerHTML =
+    `<div><h3>Standard order: last 5 floors on the card</h3>${rideRow([20, 21, 22, 23, 24])}<small>5 of 48 stops fast, 43 trips to RAM</small></div>` +
+    `<div><h3>Loop-aware: 5 loop floors on the card</h3>${rideRow([7, 8, 13, 14, 15])}<small>15 of 48 stops fast, 33 trips to RAM</small></div>`;
+
+  /* AVX2 lanes and download pipes */
+  document.getElementById('lanes').innerHTML = Array.from({ length: 8 }, (_, i) => `<rect x="${12 + i * 40}" y="134" width="32" height="20" rx="4" fill="var(--grn)"/>`).join('');
+  document.getElementById('pipes').innerHTML = Array.from({ length: 32 }, (_, i) => { const y = 98 + i * 2.4; return `<line x1="0" y1="${y.toFixed(1)}" x2="300" y2="${y.toFixed(1)}" stroke="var(--grn)" stroke-width="1.4"/>`; }).join('');
+
+  /* ideas that lost */
+  const misses = [
+    ['Use the built-in AMD graphics too', 'Let the laptop\'s second, built-in graphics chip do the specialists\' math.', '3.1 vs 6.5 tok/s with the processor doing it'],
+    ['Guess ahead (speculative decoding)', 'A tiny helper model guesses the next few tokens and the big one checks them all at once.', '11.2 vs 14.1 tok/s: checking guesses pulls in more specialists'],
+    ['Copy repeats from the chat (n-gram guessing)', 'Guess the next tokens by finding repeated text earlier in the conversation.', '13.6 vs 14.1 tok/s'],
+    ['Pin helpers to fixed cores', 'Tell Windows exactly which core each helper must use.', '7.3 vs 9.2 tok/s'],
+    ['Let the card help with long prompts', 'Copy specialists to the graphics card in bulk while reading your prompt.', 'Needs 5.6 GB on a 4 GB card'],
+    ['A sixth floor on the card', 'Squeeze one more loop floor onto the graphics card.', '+5% speed, but random stutters from overflowing']
+  ];
+  document.getElementById('misslist').innerHTML = misses.map(([a, b, c]) => `<tr><td class="n">${a}</td><td>${b}</td><td class="no">${c}</td></tr>`).join('');
+
+  /* speed */
+  const speed = [['First working version', 1.4, 'red'], ['Right build (AVX2)', 9.2, 'ram'], ['Squeezed file + loop-aware', 13.7, 'grn'], ['Max mode', 15.2, 'gpu']];
+  document.getElementById('speed').innerHTML = speed.map(([n, v, c]) =>
+    `<div class="bar"><span>${n}</span><i style="width:${(v / 15.2 * 100).toFixed(1)}%;background:var(--${c})"></i><em>${v}</em></div>`).join('');
+
+  /* glossary */
+  const words = [
+    ['Token', 'A piece of text, about three quarters of a word. The model writes one at a time.'],
+    ['Parameters', 'The numbers inside the model. Inkling 2 Mini has 26.4 billion.'],
+    ['GPU (graphics card)', 'A chip built to do thousands of multiplications at once. Fast, but yours has only 4 GB of memory.'],
+    ['VRAM', 'The graphics card\'s own memory, the small fast desk.'],
+    ['RAM', 'The laptop\'s normal memory, the big bookshelf: 24 GB.'],
+    ['CPU and cores', 'The main processor. Yours has 8 cores, each able to run its own helper (thread).'],
+    ['Mixture of experts', 'A model split into many specialists per floor, where only a few work on each token.'],
+    ['Quantization', 'Storing numbers with fewer possible values to shrink the file, like an MP3.'],
+    ['AVX2', 'A processor feature that does 8 or more multiplications in one instruction.'],
+    ['Context and KV cache', 'The conversation the model can keep in mind, and the memory that holds it, on the graphics card.'],
+    ['llama.cpp', 'Free, open-source software that runs AI models efficiently on normal computers.'],
+    ['API', 'A standard way for programs to talk to each other. Here: the door your apps use to reach the model.']
+  ];
+  document.getElementById('gloss').innerHTML = words.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+
+  /* copy button */
+  const btn = document.getElementById('copybtn');
+  btn.addEventListener('click', () => {
+    const text = document.getElementById('cmds').textContent;
+    navigator.clipboard.writeText(text).then(() => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy the commands'; }, 1600); })
+      .catch(() => { btn.textContent = 'Select the text to copy'; });
+  });
+}
+</script>
+</body>
+</html>
